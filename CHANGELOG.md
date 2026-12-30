@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- In `pgs watch`, press `r` to refresh immediately and restart the interval.
 - Manual pools can renew monthly. Set `balanceAsOf` with each balance so a
   previous month's reading is never used for a new grant.
 - `pgs budget --pool <id>` shows one pool in the table, JSON or ACP snapshot.
