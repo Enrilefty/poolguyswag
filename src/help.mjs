@@ -137,6 +137,15 @@ Options
   --dest <dir>         install to <dir>/SKILL.md instead
   --force              overwrite an existing, different SKILL.md
 `,
+  completion: `Usage: ${NAME} completion bash|zsh|fish
+
+Print a completion script for pgs and poolguyswag. No startup files are edited.
+Load it in the current session with one of these commands:
+
+  bash: source <(pgs completion bash)
+  zsh:  source <(pgs completion zsh)  (after compinit)
+  fish: pgs completion fish | source
+`,
   mcp: `Usage: ${NAME} mcp [--demo] [--config <path>]
 
 Run a zero-dependency MCP server on stdio (JSON-RPC 2.0 over stdin/stdout).

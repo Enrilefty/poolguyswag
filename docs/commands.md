@@ -272,6 +272,24 @@ claude mcp add pgs -- pgs mcp
 codex mcp add pgs -- pgs mcp
 ```
 
+## completion
+
+Load completions for `pgs` and `poolguyswag` in your current shell. Run only
+the line for that shell. In Zsh, run `autoload -Uz compinit && compinit`
+first if your shell hasn't already initialized completions.
+
+```sh
+source <(pgs completion bash)   # Bash
+source <(pgs completion zsh)    # Zsh
+pgs completion fish | source    # Fish
+```
+
+Try Tab after `pgs plan --type ` or `poolguyswag skill --install `.
+The script contains the commands, their options and fixed choices. Tab
+doesn't run pgs, read your config or probe a provider. Pool IDs and other
+local values aren't included. The command only prints the script. It never
+edits startup files. Reload it after upgrading to pick up new options.
+
 ## skill
 
 ```sh
