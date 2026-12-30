@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The three MCP tools share a provider reading for 30 seconds, so a plan
+  requested just after a budget check needs no second round of probes.
+
 - In `pgs watch`, press `r` to refresh immediately and restart the interval.
 - `pgs budget --pool <id>` shows one pool in the table, JSON or ACP snapshot.
 - The README shows the npm downloads of the last month, as a badge.

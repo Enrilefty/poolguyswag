@@ -258,8 +258,14 @@ pgs mcp --demo                 # the same tools on sample data
 Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
 `pgs_pools`. No task is executed through them, and task text and command
 arguments are left out of the answers. Like `budget`, they keep quota readings in
-the cache folder, unless `"history"` is `false`. With `pgs` on PATH, add it to
-your agent yourself:
+the cache folder, unless `"history"` is `false`.
+
+Each server also shares one reading in memory for 30 seconds across the three
+tools. Calls that overlap wait for the same reading. `pgs_budget` reports the
+original `checkedAt` time. If a probe fails, the next call tries again. Demo
+readings stay separate from real ones.
+
+With `pgs` on PATH, add it to your agent yourself:
 
 ```sh
 claude mcp add pgs -- pgs mcp
