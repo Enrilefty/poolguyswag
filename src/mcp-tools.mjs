@@ -136,9 +136,45 @@ function textResult(payload, redactOpts) {
   return { content: [{ type: 'text', text: JSON.stringify(safe) }] };
 }
 
+const READING_TTL_MS = 30_000;
+
+async function readOnce(options, now) {
+  const checkedAt = now.getTime();
+  const pools = await collectPools(options);
+  return { pools, checkedAt };
+}
+
+// Each server owns two slots, one for real data and one for demo data.
+// Share only the reading. Routing, redaction and status still run per call.
+export function createPoolReader() {
+  const saved = new Map();
+  const pending = new Map();
+  return async (options, now) => {
+    const key = options.demo;
+    if (pending.has(key)) return pending.get(key);
+    const previous = saved.get(key);
+    if (previous) {
+      const age = now.getTime() - previous.checkedAt;
+      if (age >= 0 && age < READING_TTL_MS) return previous;
+      saved.delete(key);
+    }
+
+    const reading = readOnce(options, now);
+    pending.set(key, reading);
+    try {
+      const result = await reading;
+      // Skipped providers have no reading to retry.
+      if (result.pools.every(p => p.probe?.ok || p.probe?.skipped)) saved.set(key, result);
+      return result;
+    } finally {
+      pending.delete(key);
+    }
+  };
+}
+
 // Read-only dispatcher: only ever calls collectPools() and plan(); it never
 // spawns or executes external task CLIs.
-export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDemo = false, redactOpts } = {}) {
+export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDemo = false, redactOpts, read = readOnce } = {}) {
   const tool = MCP_TOOLS.find((t) => t.name === name);
   if (!tool) throw new McpParamError('Unknown tool');
 
@@ -147,14 +183,14 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
   const demo = defaultDemo === true ? true : (args.demo ?? Boolean(defaultDemo));
   const cfg = config ?? (await resolveConfig());
   const nowDate = toDate(now);
-  const pools = await collectPools({ config: cfg, demo, deps });
+  const { pools, checkedAt } = await read({ config: cfg, demo, deps }, nowDate);
 
   if (name === 'pgs_budget') {
     // Status is derived from the raw pool; only the disclosed view (commandName
     // instead of the raw command template) is ever returned to the caller.
     const disclosed = disclosePools(pools);
     return textResult({
-      checkedAt: nowDate.toISOString(),
+      checkedAt: new Date(checkedAt).toISOString(),
       demo,
       pools: disclosed.map((p, i) => ({
         ...p,

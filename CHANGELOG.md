@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The three MCP tools share a provider reading for 30 seconds, so a plan
+  requested just after a budget check needs no second round of probes.
+
 - `pgs watch` shows the last three window resets and badge changes with the
   time. Add `--bell` to ring once per change.
 - In `pgs watch`, press `r` to refresh immediately and restart the interval.

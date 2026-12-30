@@ -1,7 +1,7 @@
 export { INVALID_PARAMS };
 import { VERSION } from './version.mjs';
 import { sanitizeError, secretsFromEnv } from './redact.mjs';
-import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool } from './mcp-tools.mjs';
+import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool, createPoolReader } from './mcp-tools.mjs';
 
 export const MCP_PROTOCOL_VERSION = '2024-11-05';
 export const MAX_MESSAGE_BYTES = 64 * 1024;
@@ -33,7 +33,7 @@ function safeMessage(err, redactOpts) {
 
 export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
   const redactOpts = makeRedactOpts(env, home);
-  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts };
+  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts, read: createPoolReader() };
   let initRequested = false;
 
   return async function handleMessage(msg) {
