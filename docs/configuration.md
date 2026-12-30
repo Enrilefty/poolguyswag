@@ -69,7 +69,8 @@ ignored unless `--config` is given.
 - For a monthly grant, set `"renews": "monthly"` and give one period's end
   in `expiresAt`. For example, `"2027-01-31T12:30:00Z"` renews at 12:30 UTC
   on January 31, February 28 and March 31. Shorter months use their last day.
-  Without `renews`, the pool expires once as usual.
+  Use `YYYY-MM-DD` or a timestamp with `T` between the date and time. Times
+  without an offset use UTC. Without `renews`, the pool expires once as usual.
 - If a monthly pool has a `balance`, also set `balanceAsOf` to the time you
   read it, for example `"2027-01-10T09:00:00Z"`. At renewal the old balance
   becomes unknown (—). Update both fields when you check the new balance.

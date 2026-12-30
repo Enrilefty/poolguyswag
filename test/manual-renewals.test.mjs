@@ -83,6 +83,16 @@ test('renewal fields are checked and a grant without a balance is valid', () => 
   assert.doesNotThrow(() => config({ renews: 'monthly', expiresAt: grant.expiresAt }));
 });
 
+test('renewal dates reject impossible days and ambiguous timestamps', () => {
+  const config = (fields) => resolveConfig({ pools: [{ ...grant, ...fields }] });
+  for (const field of ['expiresAt', 'balanceAsOf']) {
+    for (const date of ['2027-02-30T12:00:00Z', '2027-02-29', '2027-01-31 23:30', '+002027-01-31T23:30']) {
+      assert.throws(() => config({ [field]: date }), new RegExp(field));
+    }
+    assert.doesNotThrow(() => config({ [field]: '2028-02-29' }));
+  }
+});
+
 test('one-time credits still expire without rolling forward', () => {
   const now = '2028-03-01T00:00:00Z';
   const once = manualPool({ id: 'once', balance: 30, expiresAt: grant.expiresAt }, now);

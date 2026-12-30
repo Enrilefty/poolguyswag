@@ -6,6 +6,7 @@
  *   pools[0].id: "codex" is reserved by a built-in probe
  */
 import { BUILTIN_POOL_IDS, KINDS, PROVIDERS, TASK_TYPES, isNum, toMs } from './model.mjs';
+import { monthlyTime } from './monthly.mjs';
 import { redact } from './redact.mjs';
 
 /** Thrown for anything wrong with a config file. `problems` lists each issue. */
@@ -186,7 +187,8 @@ export function validateConfig(config) {
     }
     for (const key of ['expiresAt', 'balanceAsOf']) {
       const value = pool[key];
-      if (value !== undefined && (typeof value !== 'string' || toMs(value) === undefined)) {
+      const parse = pool.renews === 'monthly' || key === 'balanceAsOf' ? monthlyTime : toMs;
+      if (value !== undefined && (typeof value !== 'string' || parse(value) === undefined)) {
         fail(`${path}.${key}`, `expected an ISO 8601 date such as "2027-01-31T00:00:00Z", got ${show(value)}`);
       }
     }
