@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Manual pools can renew monthly. Set `balanceAsOf` with each balance so a
+  previous month's reading is never used for a new grant.
 - `pgs budget --pool <id>` shows one pool in the table, JSON or ACP snapshot.
 - The README shows the npm downloads of the last month, as a badge.
 - The contributing guide says how to take an open task and how to work with a

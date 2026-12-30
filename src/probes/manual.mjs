@@ -9,13 +9,33 @@
  * Every number comes from the user. Nothing is estimated: `usedPercent` is
  * computed only when both `balance` and `granted` are given.
  */
-import { toFiniteNumber, toIso } from '../model.mjs';
+import { toFiniteNumber, toIso, toMs } from '../model.mjs';
 import { DEFAULT_CAN_RUN, makePool } from './common.mjs';
 
 // Highest usedPercent reported while any balance remains: 100 means exhausted.
 const MAX_USED_PERCENT_WITH_BALANCE = 99.99;
 
 const round2 = (value) => Math.round(value * 100) / 100;
+
+// Date.parse otherwise interprets a timestamp without a zone in local time.
+function monthlyTime(value) {
+  const bare = /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/i;
+  return toMs(bare.test(value) ? value + 'Z' : value);
+}
+
+// Derive each boundary from the original UTC day and time. February can
+// shorten one period without moving a March 31 renewal to March 28.
+function monthlyPeriod(anchor, now) {
+  // The configured date ends the first period. Never roll it backwards.
+  const month = new Date(Math.max(anchor.getTime(), now));
+  const boundary = (offset) => {
+    const end = new Date(anchor);
+    end.setUTCFullYear(month.getUTCFullYear(), month.getUTCMonth() + offset + 1, 0);
+    return end.setUTCDate(Math.min(anchor.getUTCDate(), end.getUTCDate()));
+  };
+  const thisMonth = boundary(0);
+  return now < thisMonth ? [boundary(-1), thisMonth] : [thisMonth, boundary(1)];
+}
 
 /**
  * One config entry -> Pool (source "config"). The entry is assumed valid
@@ -38,7 +58,16 @@ export function manualPool(entry, now = new Date()) {
     url: entry.url,
   };
 
-  const balance = toFiniteNumber(entry.balance);
+  let balance = toFiniteNumber(entry.balance);
+  let expiresAt = toIso(entry.expiresAt);
+  if (entry.renews === 'monthly') {
+    const anchor = new Date(monthlyTime(entry.expiresAt));
+    const current = toMs(now) ?? Date.now();
+    const [start, end] = monthlyPeriod(anchor, current);
+    expiresAt = toIso(end);
+    const reading = monthlyTime(entry.balanceAsOf);
+    if (current < start || reading === undefined || reading < start || reading >= end) balance = undefined;
+  }
   const granted = toFiniteNumber(entry.granted);
   const meter = { id: 'balance', label: 'Balance' };
   if (balance !== undefined && granted !== undefined && granted > 0) {
@@ -54,7 +83,7 @@ export function manualPool(entry, now = new Date()) {
     now,
     source: 'config',
     meters: hasNumbers ? [meter] : [],
-    expiresAt: toIso(entry.expiresAt),
+    expiresAt,
     complexTasks: entry.complexTasks,
     command: entry.command,
     note: entry.note,
