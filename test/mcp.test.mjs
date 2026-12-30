@@ -106,7 +106,7 @@ test('protocol and parameter errors map to JSON-RPC codes', async () => {
   assert.deepEqual([PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS], [-32700, -32600, -32601, -32602]);
   const [, ...out] = await exchange(
     [
-      rpc(0, 'initialize', INIT),
+      rpc(0, 'initialize', { ...INIT, protocolVersion: '2024-11-05' }),
       '{not json',
       JSON.stringify({ jsonrpc: '1.0', id: 2, method: 'ping' }),
       rpc(3, 'does/not/exist'),

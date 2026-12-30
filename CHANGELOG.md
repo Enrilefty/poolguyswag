@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pgs mcp` negotiates the protocol version with the client. It now supports
+  `2025-06-18` and `2025-11-25` alongside `2024-11-05`.
+
 - The three MCP tools share a provider reading for 30 seconds, so a plan
   requested just after a budget check needs no second round of probes.
 
