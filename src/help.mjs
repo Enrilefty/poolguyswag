@@ -99,6 +99,7 @@ When stdout is not a terminal, watch prints one frame and exits.
 
 Options
   --interval <s>       5s to 3600s (also 30s, 2m); default 60s
+  --bell               ring once per window reset or badge change (off by default)
   --type <code|review|research|bulk|image>   route shown (default: code)
   --complexity <complex|normal>              route shown (default: normal)
 ${DATA}

@@ -214,11 +214,19 @@ and whether a merge or rebase is in progress are not included.
 pgs watch --demo               # live panel on sample data
 pgs watch                      # your pools, refreshed every 60s
 pgs watch --interval 30s       # 5s to 3600s; 2m works too
+pgs watch --bell               # ring once per change
 ```
 
 A live panel with bars, reset countdowns and the pool `plan` would pick for
 `--type` / `--complexity` (the reserve only when `allowReserve` is set in
 the config, and pay as you go only when `allowPayg` is).
+
+The last three window resets and badge changes appear below the panel with
+the time of the fetch, newest first. A window resets when usage returns to
+zero or its deadline passes and the next reading shows a new deadline.
+A failed refresh leaves the last successful fetch in place. Missing and
+unknown readings are skipped. Use `--bell` to ring once per change.
+The first frame and countdown redraws are always silent.
 
 Press `r` to refresh now. The next interval starts when the refresh finishes.
 While a refresh is running and for 5 seconds after it finishes, `r` does

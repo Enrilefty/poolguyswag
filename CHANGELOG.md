@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pgs watch` shows the last three window resets and badge changes with the
+  time. Add `--bell` to ring once per change.
 - In `pgs watch`, press `r` to refresh immediately and restart the interval.
 - Manual pools can renew monthly. Set `balanceAsOf` with each balance so a
   previous month's reading is never used for a new grant.

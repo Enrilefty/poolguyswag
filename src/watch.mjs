@@ -151,10 +151,10 @@ function fitHeight(header, rows, footer, failure, height) {
  * label comes from the masked view whenever the pool is on screen.
  * @param {{ pools?: import('./model.mjs').Pool[], decision?: object|null, now?: Date|number|string,
  *   width?: number, height?: number, color?: boolean, demo?: boolean, mask?: (value: any) => any, thresholds?: object, allowPayg?: boolean,
- *   intervalS?: number, fetchedAt?: Date|number|string, error?: string, noDataYet?: boolean }} [options]
+ *   intervalS?: number, fetchedAt?: Date|number|string, changes?: object[], error?: string, noDataYet?: boolean }} [options]
  * @returns {string[]}
  */
-export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, height, color = false, demo = false, mask = (value) => value, thresholds, allowPayg = false, intervalS = DEFAULT_INTERVAL_S, fetchedAt, error, noDataYet = false } = {}) {
+export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, height, color = false, demo = false, mask = (value) => value, thresholds, allowPayg = false, intervalS = DEFAULT_INTERVAL_S, fetchedAt, changes = [], error, noDataYet = false } = {}) {
   const view = safeDeep(mask(pools));
   const paint = painter(color);
   const pad = (text, size, ...tones) => paint(text, ...tones) + ' '.repeat(Math.max(0, size - [...text].length));
@@ -254,6 +254,9 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
   pools.forEach((pool, i) => {
     if (pool.source === 'reported' && view[i]?.note) lines.push(...wrap(`${view[i].label}: ${view[i].note}`, Math.max(w, 20), '! ', '  ').map((line) => paint(line, 'dim')));
   });
+  for (const change of changes.toReversed()) {
+    lines.push(`${clockSeconds(change.at) ?? DASH}  ${safe(mask(change.label))}: ${safe(change.text)}`);
+  }
   const failure = [];
   if (noDataYet && error) failure.push(`! refresh failed: ${safe(error)} (no data yet)`);
   else if (error) failure.push(paint(`! refresh failed: ${safe(error)} (showing last data)`, 'red'));

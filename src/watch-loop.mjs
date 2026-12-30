@@ -2,6 +2,7 @@
  * The `pgs watch` loop: the alternate screen, redraws, refetches and a clean
  * exit. Frames come from renderWatchFrame in watch.mjs.
  */
+import { watchChanges } from './watch-changes.mjs';
 import { DEFAULT_INTERVAL_S, MIN_INTERVAL_S, clip, renderWatchFrame, safe } from './watch.mjs';
 
 const ESC = '\u001b';
@@ -24,19 +25,26 @@ function listen(emitter, event, handler) {
  * terminal is restored on every way out.
  * @param {{ load: () => Promise<{ pools: object[], config?: object, now?: Date|number|string }>,
  *   decide: (pools: object[], config: object, now: any) => object|null, stdout: object, stdin?: object,
- *   color?: boolean, mask?: (value: any) => any, intervalS?: number, demo?: boolean, now?: () => Date,
+ *   color?: boolean, mask?: (value: any) => any, intervalS?: number, bell?: boolean, demo?: boolean, now?: () => Date,
  *   thresholds?: object, timers?: object, signals?: object, tickMs?: number,
  *   onExit?: (code: number) => void }} options
  *   `onExit` is called with the exit code once the terminal is restored after q / Ctrl-C / a signal.
  * @returns {Promise<number>} exit code
  */
-export async function runWatch({ load, decide, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit, onStop }) {
+export async function runWatch({ load, decide, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, bell = false, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit, onStop }) {
   let snapshot;
   let error;
+  let changes = [];
   const refresh = async () => {
     const loaded = await load();
     const at = loaded.now ?? now();
-    snapshot = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
+    const next = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
+    const found = snapshot
+      ? watchChanges(snapshot.pools, next.pools, { previousAt: snapshot.fetchedAt, now: at, thresholds: next.thresholds })
+      : [];
+    changes = [...changes, ...found.map((change) => ({ ...change, at }))].slice(-3);
+    snapshot = next;
+    return found.length;
   };
   const frame = (width, height) => {
     const at = now();
@@ -47,7 +55,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     } catch {
       decision = null;
     }
-    return renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, height, color, demo, mask, intervalS, error, noDataYet: !snapshot });
+    return renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, height, color, demo, mask, intervalS, changes, error, noDataYet: !snapshot });
   };
 
   if (stdout.isTTY !== true) {
@@ -92,13 +100,15 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
         reload = undefined;
         nextManualAt = undefined;
         refresh()
-          .then(() => {
+          .then((count) => {
             error = undefined;
+            return count;
           }, (err) => {
             error = clip(safe(mask(String(err?.message ?? err))), 120);
           })
-          .then(attempt(() => {
+          .then(attempt((count) => {
             ready = true;
+            if (bell && count > 0) stdout.write('\u0007'.repeat(count));
             draw();
             nextManualAt = Number(now()) + MIN_INTERVAL_S * 1000;
             if (!demo && !done) reload = timers.setTimeout(cycle, intervalS * 1000);

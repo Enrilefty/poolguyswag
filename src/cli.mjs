@@ -221,7 +221,7 @@ async function watch(flags, _positionals, ctx) {
     return { pools, config, now };
   };
   const decide = (pools, config, now) => plan({ task: 'pgs watch', type, complexity, pools, config, now, allowReserve: false });
-  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
+  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, bell: flags.bell === true, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
 }
 
 /** The CLI entry file: statusline starts it again in the background to refresh its cache. */
