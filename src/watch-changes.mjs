@@ -41,16 +41,21 @@ export function compareWatch(previous, current, { previousAt = 0, now = previous
     const old = prior.get(pool.id);
     const oldAt = toMs(old?.checkedAt) ?? start;
     const at = toMs(pool.checkedAt) ?? end;
+    const to = deriveStatus(pool, { now: at, thresholds });
+    // One provider can fail while the others return fresh readings.
+    if (pool.probe?.skipped || to === 'UNKNOWN') {
+      if (old) baseline.push(old);
+      continue;
+    }
     const before = new Map((old?.meters ?? []).map((meter) => [meter.id, meter]));
     if (old && olderReading(before, pool.meters ?? [], oldAt, at)) {
       baseline.push(old);
       continue;
     }
     baseline.push(pool);
-    if (!old || old.probe?.skipped || pool.probe?.skipped) continue;
+    if (!old || old.probe?.skipped) continue;
     const from = deriveStatus(old, { now: oldAt, thresholds });
-    const to = deriveStatus(pool, { now: at, thresholds });
-    if (from === 'UNKNOWN' || to === 'UNKNOWN') continue;
+    if (from === 'UNKNOWN') continue;
 
     const label = pool.label;
     for (const meter of pool.meters ?? []) {

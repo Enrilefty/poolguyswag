@@ -158,6 +158,20 @@ test('a failed fetch stays silent and preserves the previous reading', async (t)
   assert.equal(bells(), 2);
 });
 
+test('a failed probe preserves only its own last good reading until recovery', () => {
+  const plan = pool(75);
+  const other = pool(40, { id: 'other', label: 'Other' });
+  const next = pool(71, { id: 'other', label: 'Other' });
+  const failed = pool(undefined, { probe: { ok: false }, meters: [] });
+  const partial = compareWatch([plan, other], [next, failed], times);
+  assert.deepEqual(partial.changes, [{ label: 'Other', text: 'CALM → TIGHT' }]);
+  const recovered = compareWatch(partial.baseline, [pool(0), next], times);
+  assert.deepEqual(recovered.changes, [
+    { label: 'Plan', text: '5h window reset (now 0% used)' },
+    { label: 'Plan', text: 'TIGHT → CALM' },
+  ]);
+});
+
 test('watch stays silent by default', async (t) => {
   const { writes, tick, bells } = await watch(t, [pool(0), pool(60)]);
   await tick(5_000);
