@@ -225,7 +225,9 @@ The last three window resets and badge changes appear below the panel with
 the time of the fetch, newest first. A window resets when usage returns to
 zero or its deadline passes and the next reading shows a new deadline.
 A failed refresh leaves the last successful fetch in place. Missing and
-unknown readings are skipped. Use `--bell` to ring once per change.
+unknown readings are skipped. An older cached reading can appear on the panel
+but won't trigger alerts or replace a newer reading for the next comparison.
+Use `--bell` to ring once per change.
 The first frame and countdown redraws are always silent.
 
 Press `r` to refresh now. The next interval starts when the refresh finishes.

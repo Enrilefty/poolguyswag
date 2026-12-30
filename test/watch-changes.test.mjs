@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { watchChanges } from '../src/watch-changes.mjs';
+import { compareWatch } from '../src/watch-changes.mjs';
 import { runWatch } from '../src/watch-loop.mjs';
 import { at, NOW_MS, runCli } from './helpers.mjs';
 
@@ -11,7 +11,7 @@ const pool = (usedPercent, overrides = {}) => ({
   meters: [{ id: 'short', window: 'PT5H', usedPercent }], ...overrides,
 });
 const times = { previousAt: NOW_MS, now: NOW_MS + 60_000 };
-const diff = (a, b) => watchChanges([a], [b], times);
+const diff = (a, b) => compareWatch([a], [b], times).changes;
 
 test('a reset needs two readings of the same window, matched by id', () => {
   const before = pool(21);
@@ -33,11 +33,54 @@ test('a window can roll over and already have usage at the next fetch', () => {
   assert.deepEqual(diff(before, after), [], 'moving a future deadline is not a reset');
 });
 
+test('a deadline overdue at the previous fetch can still roll forward', () => {
+  const before = pool(21);
+  const after = pool(3);
+  before.meters[0].resetsAt = at(-30_000);
+  after.meters[0].resetsAt = at(5 * 3600_000);
+  assert.deepEqual(diff(before, after), [{ label: 'Plan', text: '5h window reset (now 3% used)' }]);
+  after.meters[0].resetsAt = before.meters[0].resetsAt;
+  assert.deepEqual(diff(before, after), []);
+  delete before.meters[0].resetsAt;
+  after.meters[0].resetsAt = at(5 * 3600_000);
+  assert.deepEqual(diff(before, after), []);
+});
+
+test('reported readings use each meter time, falling back to the pool time', () => {
+  const live = pool(75, { checkedAt: at(0) });
+  const reported = pool(0, { source: 'reported', checkedAt: at(-120_000) });
+  assert.deepEqual(diff(live, reported), []);
+  reported.meters[0].readAt = at(1_000);
+  assert.equal(diff(live, reported).length, 2);
+  live.meters[0].readAt = at(2_000);
+  assert.deepEqual(diff(live, reported), []);
+  reported.checkedAt = at(3_000);
+  assert.deepEqual(diff(live, reported), [], 'the meter time wins over the pool time');
+});
+
+test('an older cached reading cannot replace the live baseline or ring on recovery', async (t) => {
+  const { writes, tick, bells } = await watch(t, [
+    pool(71, { checkedAt: at(0) }),
+    pool(0, { source: 'reported', checkedAt: at(-120_000) }),
+    pool(72, { checkedAt: at(10_000) }),
+    pool(60, { source: 'reported', checkedAt: at(12_000) }),
+  ], { bell: true });
+  await tick(5_000);
+  assert.match(writes.at(-1), /0% used/, 'the panel can still display the fallback');
+  assert.equal(bells(), 0);
+  await tick(5_000);
+  assert.equal(bells(), 0);
+  assert.doesNotMatch(writes.at(-1), /window reset|→/);
+  await tick(5_000);
+  assert.match(writes.at(-1), /TIGHT → WARM/);
+  assert.equal(bells(), 1);
+});
+
 test('badges move up and down using the configured thresholds', () => {
   assert.deepEqual(diff(pool(59), pool(71)), [{ label: 'Plan', text: 'WARM → TIGHT' }]);
   assert.deepEqual(diff(pool(71), pool(59)), [{ label: 'Plan', text: 'TIGHT → WARM' }]);
   const options = { ...times, thresholds: { warm: 30 } };
-  assert.equal(watchChanges([pool(29)], [pool(30)], options)[0].text, 'CALM → WARM');
+  assert.equal(compareWatch([pool(29)], [pool(30)], options).changes[0].text, 'CALM → WARM');
   assert.deepEqual(diff(pool(50), pool(58)), []);
 });
 
@@ -50,8 +93,8 @@ test('failed, missing, new and unknown readings never announce a change', () => 
     assert.deepEqual(diff(good, other), []);
     assert.deepEqual(diff(other, good), []);
   }
-  assert.deepEqual(watchChanges([good], [], times), []);
-  assert.deepEqual(watchChanges([], [good], times), []);
+  assert.deepEqual(compareWatch([good], [], times).changes, []);
+  assert.deepEqual(compareWatch([], [good], times).changes, []);
 });
 
 test('a missing figure on one of several meters cannot change the badge', () => {

@@ -2,12 +2,12 @@
 import { fmtPercent } from './format.mjs';
 import { deriveStatus, isNum, toMs, windowShort } from './model.mjs';
 
-function reset(old, meter, start, end) {
+function reset(old, meter, end) {
   if (!old || old.window !== meter.window || !isNum(old.usedPercent) || !isNum(meter.usedPercent)) return false;
   if (old.usedPercent > 0 && meter.usedPercent === 0) return true;
   // The next poll may already include some usage in the new window.
   const due = toMs(old.resetsAt);
-  return start < due && due <= end && end < toMs(meter.resetsAt);
+  return due <= end && end < toMs(meter.resetsAt);
 }
 
 // A missing meter (or just one missing figure) can change the highest usage
@@ -20,27 +20,46 @@ function comparable(before, after) {
   });
 }
 
-export function watchChanges(previous, current, { previousAt = 0, now = previousAt, thresholds } = {}) {
+// A reported fallback can arrive after a fresher live reading. Compare the
+// effective timestamps of matching meters, not just when the fetch finished.
+function olderReading(before, after, oldAt, at) {
+  if (!after.length) return at < oldAt;
+  return after.some((meter) => {
+    const old = before.get(meter.id);
+    return old && (toMs(meter.readAt) ?? at) < (toMs(old.readAt) ?? oldAt);
+  });
+}
+
+/** Return the changes to announce and the readings to compare next time. */
+export function compareWatch(previous, current, { previousAt = 0, now = previousAt, thresholds } = {}) {
   const start = toMs(previousAt) ?? 0;
   const end = toMs(now) ?? start;
   const prior = new Map(previous.map((pool) => [pool.id, pool]));
   const changes = [];
+  const baseline = [];
   for (const pool of current) {
     const old = prior.get(pool.id);
+    const oldAt = toMs(old?.checkedAt) ?? start;
+    const at = toMs(pool.checkedAt) ?? end;
+    const before = new Map((old?.meters ?? []).map((meter) => [meter.id, meter]));
+    if (old && olderReading(before, pool.meters ?? [], oldAt, at)) {
+      baseline.push(old);
+      continue;
+    }
+    baseline.push(pool);
     if (!old || old.probe?.skipped || pool.probe?.skipped) continue;
-    const from = deriveStatus(old, { now: start, thresholds });
-    const to = deriveStatus(pool, { now: end, thresholds });
+    const from = deriveStatus(old, { now: oldAt, thresholds });
+    const to = deriveStatus(pool, { now: at, thresholds });
     if (from === 'UNKNOWN' || to === 'UNKNOWN') continue;
 
     const label = pool.label;
-    const before = new Map((old.meters ?? []).map((meter) => [meter.id, meter]));
     for (const meter of pool.meters ?? []) {
       const tag = windowShort(meter.window);
-      if (tag && reset(before.get(meter.id), meter, start, end)) {
+      if (tag && reset(before.get(meter.id), meter, toMs(meter.readAt) ?? at)) {
         changes.push({ label, text: `${tag} window reset (now ${fmtPercent(meter.usedPercent)} used)` });
       }
     }
     if (from !== to && comparable(before, pool.meters ?? [])) changes.push({ label, text: `${from} → ${to}` });
   }
-  return changes;
+  return { changes, baseline };
 }

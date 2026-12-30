@@ -2,7 +2,7 @@
  * The `pgs watch` loop: the alternate screen, redraws, refetches and a clean
  * exit. Frames come from renderWatchFrame in watch.mjs.
  */
-import { watchChanges } from './watch-changes.mjs';
+import { compareWatch } from './watch-changes.mjs';
 import { DEFAULT_INTERVAL_S, MIN_INTERVAL_S, clip, renderWatchFrame, safe } from './watch.mjs';
 
 const ESC = '\u001b';
@@ -35,13 +35,16 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
   let snapshot;
   let error;
   let changes = [];
+  let baseline = [];
   const refresh = async () => {
     const loaded = await load();
     const at = loaded.now ?? now();
     const next = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
-    const found = snapshot
-      ? watchChanges(snapshot.pools, next.pools, { previousAt: snapshot.fetchedAt, now: at, thresholds: next.thresholds })
-      : [];
+    const compared = compareWatch(baseline, next.pools, {
+      previousAt: snapshot?.fetchedAt, now: at, thresholds: next.thresholds,
+    });
+    const found = compared.changes;
+    baseline = compared.baseline;
     changes = [...changes, ...found.map((change) => ({ ...change, at }))].slice(-3);
     snapshot = next;
     return found.length;
