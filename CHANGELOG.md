@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MCP clients can now see a short title and a read-only hint for each of the
+  three tools in `tools/list`.
 - The three MCP tools share a provider reading for 30 seconds, so a plan
   requested just after a budget check needs no second round of probes.
 
 - `pgs watch` shows the last three window resets and badge changes with the
   time. Add `--bell` to ring once per change.
+- `pgs completion bash|zsh|fish` prints tab completions for both `pgs` and
+  `poolguyswag`.
 - In `pgs watch`, press `r` to refresh immediately and restart the interval.
 - Manual pools can renew monthly. Set `balanceAsOf` with each balance so a
   previous month's reading is never used for a new grant.
@@ -31,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The test suite also works with Windows paths, Git for Windows and CRLF checkouts.
 - `pgs watch` keeps the route visible in short terminals and shows how many
   pools are hidden as the terminal is resized.
 
