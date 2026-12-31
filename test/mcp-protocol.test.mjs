@@ -8,7 +8,7 @@ for (const [requested, expected] of [
   ['2024-11-05', '2024-11-05'],
   ['2025-06-18', '2025-06-18'],
   ['2025-11-25', '2025-11-25'],
-  ['2025-03-26', '2025-11-25'], // Would require accepting JSON-RPC batches.
+  ['2025-03-26', '2024-11-05'], // Older clients cannot use the newer revisions.
   ['2099-01-01', '2025-11-25'],
 ]) {
   test(`initialize negotiates ${expected} for ${requested}`, async () => {

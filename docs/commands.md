@@ -256,9 +256,11 @@ pgs mcp --demo                 # the same tools on sample data
 ```
 
 During `initialize`, `pgs mcp` accepts `2024-11-05`, `2025-06-18` and
-`2025-11-25`. For any other version it offers `2025-11-25`. The `2025-03-26`
-revision requires servers to accept JSON-RPC batches. This server accepts
-only individual JSON-RPC objects.
+`2025-11-25`. When a client requests `2025-03-26`, the server offers
+`2024-11-05` so clients from that release can still connect. The March
+revision requires servers to accept JSON-RPC batches, and this server
+accepts only individual JSON-RPC objects. For any other unsupported version
+it offers `2025-11-25`.
 
 Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
 `pgs_pools`. No task is executed through them, and task text and command
@@ -276,6 +278,24 @@ With `pgs` on PATH, add it to your agent yourself:
 claude mcp add pgs -- pgs mcp
 codex mcp add pgs -- pgs mcp
 ```
+
+## completion
+
+Load completions for `pgs` and `poolguyswag` in your current shell. Run only
+the line for that shell. In Zsh, run `autoload -Uz compinit && compinit`
+first if your shell hasn't already initialized completions.
+
+```sh
+eval "$(pgs completion bash)"   # Bash
+source <(pgs completion zsh)    # Zsh
+pgs completion fish | source    # Fish
+```
+
+Try Tab after `pgs plan --type ` or `poolguyswag skill --install `.
+The script contains the commands, their options and fixed choices. Tab
+doesn't run pgs, read your config or probe a provider. Pool IDs and other
+local values aren't included. The command only prints the script. It never
+edits startup files. Reload it after upgrading to pick up new options.
 
 ## skill
 

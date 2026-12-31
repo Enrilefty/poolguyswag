@@ -13,6 +13,12 @@ export const INVALID_REQUEST = -32600;
 export const METHOD_NOT_FOUND = -32601;
 export const INTERNAL_ERROR = -32603;
 
+function negotiateVersion(requested) {
+  // March clients can use the older revision but may reject anything newer.
+  if (requested === '2025-03-26') return '2024-11-05';
+  return SUPPORTED_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSION;
+}
+
 const isPlainObject = (v) => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
@@ -65,8 +71,7 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
               return rpcError(id, INVALID_PARAMS, 'invalid params: initialize needs protocolVersion (string), capabilities (object) and clientInfo { name, version }');
             }
           }
-          protocolVersion = SUPPORTED_VERSIONS.includes(msg.params.protocolVersion)
-            ? msg.params.protocolVersion : MCP_PROTOCOL_VERSION;
+          protocolVersion = negotiateVersion(msg.params.protocolVersion);
           return rpcResult(id, {
             protocolVersion,
             capabilities: { tools: {} },

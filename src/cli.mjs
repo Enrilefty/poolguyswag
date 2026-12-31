@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { toAcp, toAcpJsonRpc } from './acp.mjs';
 import { EXIT, UsageError, parseArgs } from './args.mjs';
+import { completionScript } from './completion.mjs';
 import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mjs';
 import { limitsFile, readClaudeLimits, saveClaudeLimits } from './claude-limits.mjs';
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
@@ -53,6 +54,7 @@ Commands
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill
   mcp [--demo] [--config <path>]        stdio MCP server: read-only pgs_* tools
+  completion bash|zsh|fish              print a shell completion script
   help [command]                        this page, or the help of one command
                                         (same as: <command> --help)
 
@@ -287,7 +289,12 @@ async function mcp(flags, _positionals, ctx) {
   return EXIT.OK;
 }
 
-const COMMANDS = { budget, plan: route(false), exec: route(true), handoff, watch, statusline, skill, mcp };
+function completion(_flags, positionals, ctx) {
+  ctx.out(completionScript(positionals));
+  return EXIT.OK;
+}
+
+const COMMANDS = { budget, plan: route(false), exec: route(true), handoff, watch, statusline, skill, mcp, completion };
 
 /**
  * Run the CLI.
